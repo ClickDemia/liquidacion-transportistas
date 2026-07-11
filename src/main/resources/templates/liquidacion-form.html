@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva Liquidación</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('liquidaciones')}"></div>
+    <main class="main-content">
+        <div class="form-page">
+            <div class="form-card">
+                <h1>Nueva liquidación</h1>
+
+                <!-- Búsqueda de transportista -->
+                <form th:action="@{/liquidaciones/buscar-transportista}" method="post" class="search-form">
+                    <div class="field search-panel">
+                        <label for="cuitBusqueda">Buscar transportista por CUIT</label>
+                        <div class="search-row">
+                            <input type="text" id="cuitBusqueda" name="cuit" th:value="${cuitBusqueda}" placeholder="20-12345678-9" required />
+                            <button type="submit" class="secondary-button">Buscar</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Transportista encontrado -->
+                <div th:if="${transportistaEncontrado != null}" class="result-card">
+                    <div class="result-header">
+                        <div>
+                            <h3>Transportista seleccionado</h3>
+                            <p><strong>Apellido y nombre:</strong> <span th:text="${transportistaEncontrado.apellidoNombre}"></span></p>
+                            <p><strong>CUIT:</strong> <span th:text="${transportistaEncontrado.cuit}"></span></p>
+                            <p><strong>Celular:</strong> <span th:text="${transportistaEncontrado.celular}"></span></p>
+                            <p><strong>Mail:</strong> <span th:text="${transportistaEncontrado.mail}"></span></p>
+                        </div>
+                        <form th:action="@{/liquidaciones/buscar-prestamos}" method="post" style="display: inline;">
+                            <input type="hidden" name="cuit" th:value="${transportistaEncontrado.cuit}" />
+                            <button type="submit" class="primary-button">Buscar préstamos</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Formulario de liquidación -->
+                <form th:action="@{/liquidaciones}" th:object="${liquidacion}" method="post" class="liquidacion-form">
+                    <input type="hidden" name="cuitBusqueda" th:value="${cuitBusqueda}" />
+                    <!-- Transportista seleccionado (oculto) -->
+                    <input type="hidden" th:if="${transportistaEncontrado != null}" 
+                           name="transportista.cuit" th:value="${transportistaEncontrado.cuit}" />
+                    <input type="hidden" th:if="${transportistaEncontrado != null}" 
+                           name="transportista.apellidoNombre" th:value="${transportistaEncontrado.apellidoNombre}" />
+                    <input type="hidden" th:if="${transportistaEncontrado != null}" 
+                           name="transportista.celular" th:value="${transportistaEncontrado.celular}" />
+                    <input type="hidden" th:if="${transportistaEncontrado != null}" 
+                           name="transportista.mail" th:value="${transportistaEncontrado.mail}" />
+                    <div class="form-section">
+                        <h3>Datos de la liquidación</h3>
+                        
+                        <div class="field">
+                            <label for="mes">Mes de liquidación</label>
+                            <input type="month" id="mes" th:field="*{mesLiquidacion}" required />
+                        </div>
+                    </div>
+
+                    <!-- Préstamos pendientes -->
+                    <div th:if="${prestamosPendientes != null and !prestamosPendientes.isEmpty()}" class="form-section">
+                        <div class="section-header">
+                            <h3>Préstamos del transportista</h3>
+                            <span class="section-badge">Selecciona los que quieras descontar</span>
+                        </div>
+                        <table class="inline-table">
+                            <thead>
+                            <tr>
+                                <th>Aplicar</th>
+                                <th>Concepto</th>
+                                <th>Moneda</th>
+                                <th>Cuota a pagar</th>
+                                <th>Saldo pendiente</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="prestamo, prestamoStat : ${prestamosPendientes}">
+                                <td><input type="checkbox" name="prestamosSeleccionados" th:value="${prestamoStat.index}" /></td>
+                                <td th:text="${prestamo.concepto}">Concepto</td>
+                                <td th:text="${prestamo.moneda?.codigoMoneda}">ARS</td>
+                                <td th:text="${'$' + #numbers.formatDecimal(prestamo.calcularCuota(), 0, 'COMMA', 2, 'POINT')}">$166.67</td>
+                                <td th:text="${'$' + #numbers.formatDecimal(prestamo.saldoPendiente, 0, 'COMMA', 2, 'POINT')}">$666.67</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <p class="note">Los préstamos marcados se descontarán de la liquidación con la cuota mensual correspondiente.</p>
+                    </div>
+
+                    <!-- Líneas de comisiones -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>Líneas de comisiones</h3>
+                            <button type="button" id="btnAgregarLinea" class="secondary-button">+ Agregar línea</button>
+                        </div>
+                        
+                        <table id="tableLíneas" class="inline-table">
+                            <thead>
+                            <tr>
+                                <th>Tipo de vehículo</th>
+                                <th>Monto de venta</th>
+                                <th>% Comisión</th>
+                                <th>Comisión</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody id="cuerpoLíneas">
+                            <tr class="linea-template" style="display:none;">
+                                <td>
+                                    <select name="lineas[0].tipoVehiculo.tipo" class="vehiculo-select styled-select">
+                                        <option value="">-- Seleccionar --</option>
+                                        <option th:each="v : ${vehiculos}" th:value="${v.tipo}" th:text="${v.tipo + ' (' + v.comision + '%)'}" data-comision="${v.comision}">Auto (5%)</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="lineas[0].montoVenta" class="monto-input" step="0.01" min="0" placeholder="0.00" />
+                                </td>
+                                <td><span class="comision-porcentaje">0%</span></td>
+                                <td><span class="comision-valor">$0.00</span></td>
+                                <td><button type="button" class="btn-eliminar danger-button">✕</button></td>
+                            </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="totales-comisiones">
+                            <div class="total-row">
+                                <strong>Total de ventas:</strong>
+                                <span id="totalVentas">$0.00</span>
+                            </div>
+                            <div class="total-row highlight">
+                                <strong>Total de comisiones:</strong>
+                                <span id="totalComisiones">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Montos por forma de pago -->
+                    <div class="form-section">
+                        <h3>Forma de pago</h3>
+                        
+                        <div class="two-columns">
+                            <div class="field">
+                                <label for="montoBanco">Monto a transferencia bancaria</label>
+                                <input type="number" id="montoBanco" th:field="*{montoBanco}" class="money-input" step="0.01" min="0" placeholder="0.00" />
+                            </div>
+                            <div class="field">
+                                <label for="montoEfectivo">Monto en efectivo</label>
+                                <input type="number" id="montoEfectivo" th:field="*{montoEfectivo}" class="money-input" step="0.01" min="0" placeholder="0.00" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="actions">
+                        <button type="submit" class="primary-button">Guardar liquidación</button>
+                        <a th:href="@{/liquidaciones}" class="secondary-button">Cancelar</a>
+                    </div>
+                    <p class="note">La liquidación registrará todas las comisiones y descontará los préstamos pendientes.</p>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnAgregar = document.getElementById('btnAgregarLinea');
+        const cuerpoLíneas = document.getElementById('cuerpoLíneas');
+        let contadorLíneas = 0;
+
+        // Agregar nueva línea
+        btnAgregar.addEventListener('click', function (e) {
+            e.preventDefault();
+            agregarLinea();
+        });
+
+        function agregarLinea() {
+            const template = document.querySelector('.linea-template');
+            const newRow = template.cloneNode(true);
+            newRow.style.display = '';
+            newRow.classList.remove('linea-template');
+
+            // Actualizar índices
+            const inputs = newRow.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                const name = input.getAttribute('name');
+                if (name) {
+                    input.setAttribute('name', name.replace(/\[\d+\]/, '[' + contadorLíneas + ']'));
+                }
+                input.value = '';
+            });
+
+            // Event listeners
+            const selectVehiculo = newRow.querySelector('.vehiculo-select');
+            const inputMonto = newRow.querySelector('.monto-input');
+            const comisionPorcentaje = newRow.querySelector('.comision-porcentaje');
+            const comisionValor = newRow.querySelector('.comision-valor');
+            const btnEliminar = newRow.querySelector('.btn-eliminar');
+
+            selectVehiculo.addEventListener('change', function () {
+                const comision = this.options[this.selectedIndex].getAttribute('data-comision') || 0;
+                comisionPorcentaje.textContent = comision + '%';
+                calcularComision();
+            });
+
+            inputMonto.addEventListener('input', calcularComision);
+
+            btnEliminar.addEventListener('click', function (e) {
+                e.preventDefault();
+                newRow.remove();
+                recalcularTotales();
+            });
+
+            function calcularComision() {
+                const monto = parseFloat(inputMonto.value) || 0;
+                const comision = parseFloat(selectVehiculo.options[selectVehiculo.selectedIndex].getAttribute('data-comision')) || 0;
+                const comisionValorNum = (monto * comision) / 100;
+                comisionValor.textContent = '$' + comisionValorNum.toFixed(2);
+                recalcularTotales();
+            }
+
+            cuerpoLíneas.appendChild(newRow);
+            contadorLíneas++;
+        }
+
+        function recalcularTotales() {
+            let totalVentas = 0;
+            let totalComisiones = 0;
+
+            document.querySelectorAll('tbody tr:not(.linea-template)').forEach(row => {
+                const monto = parseFloat(row.querySelector('.monto-input')?.value) || 0;
+                const comisionText = row.querySelector('.comision-valor')?.textContent || '$0.00';
+                const comision = parseFloat(comisionText.replace('$', '')) || 0;
+
+                totalVentas += monto;
+                totalComisiones += comision;
+            });
+
+            document.getElementById('totalVentas').textContent = '$' + totalVentas.toFixed(2);
+            document.getElementById('totalComisiones').textContent = '$' + totalComisiones.toFixed(2);
+        }
+    });
+</script>
+
+<style>
+    .search-form {
+        margin-bottom: 2rem;
+    }
+
+    .search-row {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .search-row input {
+        flex: 1;
+    }
+
+    .result-card {
+        background: #f0f8ff;
+        border-left: 4px solid #007bff;
+        padding: 1rem;
+        margin-bottom: 2rem;
+        border-radius: 4px;
+    }
+
+    .result-card h3 {
+        margin-top: 0;
+        color: #007bff;
+    }
+
+    .result-card p {
+        margin: 0.5rem 0;
+        font-size: 0.95rem;
+    }
+
+    .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .result-header > div {
+        flex: 1;
+    }
+
+    .result-header form {
+        align-self: center;
+    }
+
+    .prestamos-card {
+        background: #fff3cd;
+        border-left-color: #ffc107;
+    }
+
+    .prestamos-card h3 {
+        color: #856404;
+    }
+
+    .form-section {
+        margin: 2rem 0;
+        padding: 1.5rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        background: #fafafa;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .section-header h3 {
+        margin: 0;
+    }
+
+    .section-badge {
+        font-size: 0.9rem;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .inline-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1rem;
+    }
+
+    .inline-table thead {
+        background: #f5f5f5;
+    }
+
+    .inline-table th,
+    .inline-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .inline-table input,
+    .inline-table select {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+    }
+
+    .inline-table select {
+        cursor: pointer;
+    }
+
+    .btn-eliminar {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.9rem;
+        cursor: pointer;
+    }
+
+    .danger-button {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+
+    .danger-button:hover {
+        background: #c82333;
+    }
+
+    .totales-comisiones {
+        background: white;
+        padding: 1rem;
+        border-radius: 4px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        font-size: 0.95rem;
+    }
+
+    .total-row.highlight {
+        background: #f9f9f9;
+        padding: 0.75rem;
+        border-radius: 3px;
+        font-weight: bold;
+        font-size: 1.05rem;
+        margin-top: 0.5rem;
+    }
+
+    .two-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+        .two-columns {
+            grid-template-columns: 1fr;
+        }
+
+        .search-row {
+            flex-direction: column;
+        }
+    }
+</style>

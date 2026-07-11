@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monedas</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('monedas')}"></div>
+    <main class="main-content">
+        <div class="page">
+            <div class="header">
+                <div>
+                    <h1>Monedas</h1>
+                    <p>Lista de monedas disponibles en el sistema.</p>
+                </div>
+                <a th:href="@{/monedas/nuevo}" class="primary-button">Nueva moneda</a>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Cotización</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="moneda : ${monedas}">
+                    <td th:text="${moneda.codigoMoneda}">ARS</td>
+                    <td th:text="${moneda.cotizacion}">1.0</td>
+                    <td><a th:href="@{/monedas/editar(codigo=${moneda.codigoMoneda})}" class="secondary-button">Editar</a></td>
+                </tr>
+                <tr th:if="${monedas.isEmpty()}">
+                    <td class="empty" colspan="3">No hay monedas cargadas. Usa "Nueva moneda" para crear una.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

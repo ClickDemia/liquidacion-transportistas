@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquidaciones</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('liquidaciones')}"></div>
+    <main class="main-content">
+        <div class="page">
+            <div class="header">
+                <div>
+                    <h1>Liquidaciones</h1>
+                    <p>Gestión de liquidaciones de transportistas con cálculo automático de comisiones.</p>
+                </div>
+                <a th:href="@{/liquidaciones/nueva}" class="primary-button">Nueva liquidación</a>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Transportista</th>
+                    <th>Mes</th>
+                    <th>Total Ventas</th>
+                    <th>Total Comisión</th>
+                    <th>Líneas</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="liquidacion : ${liquidaciones}">
+                    <td th:text="${liquidacion.id}">1</td>
+                    <td th:text="${liquidacion.transportista?.apellidoNombre}">Juan Perez</td>
+                    <td th:text="${#temporals.format(liquidacion.mesLiquidacion, 'MM/yyyy')}">01/2024</td>
+                    <td th:text="${'$' + #numbers.formatDecimal(liquidacion.subtotalVenta(), 0, 'COMMA', 2, 'POINT')}">$1,000.00</td>
+                    <td th:text="${'$' + #numbers.formatDecimal(liquidacion.subtotalComision(), 0, 'COMMA', 2, 'POINT')}">$100.00</td>
+                    <td th:text="${liquidacion.lineasComision?.size()}">5</td>
+                </tr>
+                <tr th:if="${liquidaciones.isEmpty()}">
+                    <td class="empty" colspan="6">No hay liquidaciones registradas. Usa "Nueva liquidación" para empezar.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

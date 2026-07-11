@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Préstamo</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('prestamos')}"></div>
+    <main class="main-content">
+        <div class="form-page">
+            <div class="form-card">
+                <h1>Nuevo préstamo</h1>
+
+                <form th:action="@{/prestamos/buscar-cuit}" method="post" class="search-form">
+                    <div class="field search-panel">
+                        <label for="cuitBusqueda">Buscar transportista por CUIT</label>
+                        <div class="search-row">
+                            <input type="text" id="cuitBusqueda" name="cuit" th:value="${cuitBusqueda}" placeholder="20-12345678-9" required />
+                            <button type="submit" class="secondary-button">Buscar</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div th:if="${mensajeBusqueda != null}" class="message" th:text="${mensajeBusqueda}"></div>
+
+                <div th:if="${transportistaEncontrado != null}" class="result-card">
+                    <h3>Transportista encontrado</h3>
+                    <p><strong>Apellido y nombre:</strong> <span th:text="${transportistaEncontrado.apellidoNombre}"></span></p>
+                    <p><strong>CUIT:</strong> <span th:text="${transportistaEncontrado.cuit}"></span></p>
+                    <p><strong>Celular:</strong> <span th:text="${transportistaEncontrado.celular}"></span></p>
+                    <p><strong>Mail:</strong> <span th:text="${transportistaEncontrado.mail}"></span></p>
+                </div>
+
+                <form th:action="@{/prestamos}" th:object="${prestamo}" method="post">
+                    <input type="hidden" name="transportistaId" th:value="${transportistaSeleccionadoId}" />
+                    <div class="field">
+                        <label for="moneda">Moneda</label>
+                        <select id="moneda" name="monedaCodigo" class="styled-select">
+                            <option th:each="m : ${monedas}" th:value="${m.codigoMoneda}" th:text="${m.codigoMoneda}">ARS</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="monto">Monto</label>
+                        <input type="number" id="monto" name="montoVisible" class="money-input" step="0.01" min="0" placeholder="1000000" required />
+                        <input type="hidden" id="montoHidden" th:field="*{monto}" />
+                    </div>
+                    <div class="field">
+                        <label for="cantidadCuotas">Cantidad de cuotas</label>
+                        <input type="number" id="cantidadCuotas" th:field="*{cantidadCuotas}" min="1" value="1" />
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="primary-button">Guardar préstamo</button>
+                        <a th:href="@{/prestamos}" class="secondary-button">Cancelar</a>
+                    </div>
+                    <p class="note">Los préstamos se registran y se descontarán de futuras liquidaciones según corresponda.</p>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const visibleInput = document.getElementById('monto');
+            const hiddenInput = document.getElementById('montoHidden');
+
+            function normalizeMoney(value) {
+                if (value === null || value === undefined || value === '') {
+                    return '';
+                }
+
+                return String(value).replace(/[^\d.-]/g, '');
+            }
+
+            if (visibleInput && hiddenInput) {
+                const initialValue = hiddenInput.value;
+                if (initialValue) {
+                    visibleInput.value = initialValue;
+                }
+
+                visibleInput.addEventListener('input', function () {
+                    hiddenInput.value = normalizeMoney(visibleInput.value);
+                });
+
+                const form = visibleInput.closest('form');
+                if (form) {
+                    form.addEventListener('submit', function () {
+                        hiddenInput.value = normalizeMoney(visibleInput.value);
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

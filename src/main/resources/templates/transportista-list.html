@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transportistas</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('transportistas')}"></div>
+    <main class="main-content">
+        <div class="page">
+            <div class="header">
+                <div>
+                    <h1>Transportistas</h1>
+                    <p>Lista de transportistas registrados y acceso rápido para cargar uno nuevo.</p>
+                </div>
+                <a th:href="@{/transportistas/nuevo}" class="primary-button">Nuevo transportista</a>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>CUIT</th>
+                    <th>Apellido y nombre</th>
+                    <th>Celular</th>
+                    <th>Email</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="transportista : ${transportistas}">
+                    <td th:text="${transportista.id}">1</td>
+                    <td th:text="${transportista.cuit}">20-12345678-9</td>
+                    <td th:text="${transportista.apellidoNombre}">Juan Perez</td>
+                    <td th:text="${transportista.celular}">11 1234 5678</td>
+                    <td th:text="${transportista.mail}">juan@example.com</td>
+                </tr>
+                <tr th:if="${transportistas.isEmpty()}">
+                    <td class="empty" colspan="5">No hay transportistas cargados. Usa "Nuevo transportista" para empezar.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(activePage)" class="sidebar">
+    <div class="brand">LiquiApp</div>
+    <nav class="sidebar-nav">
+        <a th:href="@{/}" class="nav-link" th:classappend="${activePage == 'home'} ? ' active' : ''">Inicio</a>
+        <a th:href="@{/transportistas}" class="nav-link" th:classappend="${activePage == 'transportistas'} ? ' active' : ''">Transportistas</a>
+        <a th:href="@{/prestamos}" class="nav-link" th:classappend="${activePage == 'prestamos'} ? ' active' : ''">Préstamos</a>
+        <a th:href="@{/liquidaciones}" class="nav-link" th:classappend="${activePage == 'liquidaciones'} ? ' active' : ''">Liquidaciones</a>
+        <a th:href="@{/monedas}" class="nav-link" th:classappend="${activePage == 'monedas'} ? ' active' : ''">Monedas</a>
+    </nav>
+</aside>
+</body>
+</html>

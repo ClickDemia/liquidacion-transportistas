@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Préstamos</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('prestamos')}"></div>
+    <main class="main-content">
+        <div class="page">
+            <div class="header">
+                <div>
+                    <h1>Préstamos</h1>
+                    <p>Listado de préstamos otorgados a transportistas.</p>
+                </div>
+                <a th:href="@{/prestamos/nuevo}" class="primary-button">Nuevo préstamo</a>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Transportista</th>
+                    <th>Moneda</th>
+                    <th>Monto</th>
+                    <th>Cuotas</th>
+                    <th>Fecha</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${prestamos}">
+                    <td th:text="${p.transportista != null ? p.transportista.apellidoNombre : '--'}">Juan Perez</td>
+                    <td th:text="${p.moneda != null ? p.moneda.codigo : ''}">ARS</td>
+                    <td th:text="${p.monto}">10000.00</td>
+                    <td th:text="${p.cantidadCuotas}">12</td>
+                    <td th:text="${p.fechaOtorgamiento}">2026-07-02</td>
+                </tr>
+                <tr th:if="${prestamos.isEmpty()}">
+                    <td class="empty" colspan="5">No hay préstamos registrados.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

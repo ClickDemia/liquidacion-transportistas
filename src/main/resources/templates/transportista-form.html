@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Transportista</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/sidebar :: sidebar('transportistas')}"></div>
+    <main class="main-content">
+        <div class="form-page">
+            <div class="form-card">
+                <h1>Nuevo transportista</h1>
+                <form th:action="@{/transportistas}" th:object="${transportista}" method="post">
+                    <div class="field">
+                        <label for="cuit">CUIT</label>
+                        <input type="text" id="cuit" th:field="*{cuit}" placeholder="20-12345678-9" required />
+                    </div>
+                    <div class="field">
+                        <label for="apellidoNombre">Apellido y nombre</label>
+                        <input type="text" id="apellidoNombre" th:field="*{apellidoNombre}" placeholder="Juan Perez" required />
+                    </div>
+                    <div class="field">
+                        <label for="celular">Celular</label>
+                        <input type="tel" id="celular" th:field="*{celular}" placeholder="11 1234 5678" />
+                    </div>
+                    <div class="field">
+                        <label for="mail">E-mail</label>
+                        <input type="email" id="mail" th:field="*{mail}" placeholder="juan@example.com" />
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="primary-button">Guardar transportista</button>
+                        <a th:href="@{/transportistas}" class="secondary-button">Cancelar</a>
+                    </div>
+                    <p class="note">Los datos se usan para el cálculo de comisiones y la gestión de pagos.</p>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

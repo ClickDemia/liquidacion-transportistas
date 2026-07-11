@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>index</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <div class="app-shell">
+        <div th:replace="~{fragments/sidebar :: sidebar('home')}"></div>
+        <main class="main-content">
+            <div class="page-banner">
+                <h1>LiquiApp</h1>
+                <p>Bienvenido al sistema de liquidación de transportistas. Desde aquí puedes registrar nuevos transportistas y gestionar sus liquidaciones.</p>
+                <div class="button-group">
+                    <a th:href="@{/transportistas}" class="primary-button">Transportistas</a>
+                    <a th:href="@{/prestamos}" class="secondary-button">Préstamos</a>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
